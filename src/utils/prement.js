@@ -1,31 +1,65 @@
 import { toast } from "react-toastify";
+import { getClientToken } from "./client-token";
 
 export const handleStripePayment = async (artwork, session) => {
   try {
+    // Check user session
+    if (!session?.user?.id) {
+      throw new Error("Please login first!");
+    }
+
+    // Check artwork
+    if (!artwork?._id && !artwork?.id) {
+      throw new Error("Artwork ID not found!");
+    }
+
+    // Get authentication token
+    const token = await getClientToken();
+
+    console.log("Client Token:", token);
+    console.log("Token Type:", typeof token);
+
+    if (!token) {
+      throw new Error("Authentication token not found! Please login again.");
+    }
+
+    // Request headers
+    const headers = {
+      "Content-Type": "application/json",
+      Authorization: `Bearer ${token}`,
+    };
+
+    // Create Stripe checkout session
     const res = await fetch("/api/checkout_sessions", {
       method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-      },
+      headers,
       body: JSON.stringify({
         artworkId: artwork._id || artwork.id,
         title: artwork.title,
-        price: artwork.price,
+        price: Number(artwork.price),
         image: artwork.image || artwork.imageUrl,
-        userId: session?.user?.id || "",
+        userId: session.user.id,
         artistId: artwork.artistId || "",
       }),
     });
 
-    const data = await res.json();
+    // Get response
+    const result = await res.json();
 
-    if (data.success && data.url) {
-      window.location.href = data.url;
-    } else {
-      toast.error(data.message || "Failed to initiate payment");
+    // Handle API errors
+    if (!res.ok) {
+      throw new Error(result.message || "Failed to create payment session");
     }
+
+    // Redirect to Stripe checkout
+    if (result.success && result.url) {
+      window.location.href = result.url;
+      return;
+    }
+
+    throw new Error(result.message || "Failed to initiate payment");
   } catch (error) {
-    console.error("Payment error:", error);
-    toast.error("Something went wrong with payment.");
+    console.error("Payment Error:", error);
+    toast.error(error.message || "Something went wrong with payment.");
   }
 };

@@ -28,6 +28,7 @@ export function ProfileContent() {
 
     setUpdating(true);
 
+
     try {
       // Better Auth দিয়ে সরাসরি ডাটাবেসে ইউজারের নাম ও ছবি আপডেট করা
       const { error } = await authClient.updateUser({

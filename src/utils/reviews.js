@@ -14,7 +14,6 @@ export const GetArtworkReviews = async (artworkId) => {
   }
 };
 
-// নতুন রিভিউ যোগ করা
 export const AddArtworkReview = async (artworkId, reviewData) => {
   try {
     const res = await fetch(`${BaseURL}/api/artworks/${artworkId}/reviews`, {

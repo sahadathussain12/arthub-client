@@ -1,15 +1,32 @@
 
 "use client";
 
-import { useState } from "react";
+import { useState, Suspense } from "react";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
+import { useRouter, useSearchParams } from "next/navigation";
 import { authClient } from "@/lib/auth-client";
-import { FiEye, FiEyeOff, FiMail, FiLock } from "react-icons/fi";
+
+import {
+  FiEye,
+  FiEyeOff,
+  FiMail,
+  FiLock,
+} from "react-icons/fi";
+
 import { toast } from "react-toastify";
 
-export default function LoginPage() {
+function LoginForm() {
+  const searchParams = useSearchParams();
   const router = useRouter();
+
+  const callbackUrl = searchParams.get("callbackUrl");
+
+  const redirectTo =
+    callbackUrl &&
+    callbackUrl.startsWith("/") &&
+    !callbackUrl.startsWith("//")
+      ? callbackUrl
+      : "/";
 
   const [showPassword, setShowPassword] = useState(false);
   const [loading, setLoading] = useState(false);
@@ -20,50 +37,108 @@ export default function LoginPage() {
   });
 
   const handleChange = (e) => {
-    setFormData({
-      ...formData,
+    setFormData((prev) => ({
+      ...prev,
       [e.target.name]: e.target.value,
-    });
+    }));
   };
 
+  // Email Login
   const handleLogin = async (e) => {
     e.preventDefault();
 
     if (!formData.email || !formData.password) {
-      return toast.error("Please fill in all fields");
+      toast.error("Please fill in all fields");
+      return;
     }
+
+    if (loading) return;
 
     try {
       setLoading(true);
 
+      // Step 1: Login
       const { data, error } = await authClient.signIn.email({
         email: formData.email,
         password: formData.password,
-        callbackURL: "/",
       });
 
       if (error) {
         toast.error(error.message || "Login failed");
+        setLoading(false);
         return;
       }
 
+      if (!data) {
+        toast.error("Login failed. Please try again.");
+        setLoading(false);
+        return;
+      }
+
+      // Step 2: Confirm session from Better Auth
+      let sessionData = null;
+
+      for (let i = 0; i < 5; i++) {
+        const result = await authClient.getSession();
+
+        if (result?.data?.user) {
+          sessionData = result.data;
+          break;
+        }
+
+        await new Promise((resolve) => setTimeout(resolve, 300));
+      }
+
+      // Session not available
+      if (!sessionData) {
+        toast.error(
+          "Login successful, but session could not be verified. Please try again."
+        );
+        setLoading(false);
+        return;
+      }
+
+      // Step 3: Redirect after session confirmation
       toast.success("Login successful!");
 
-      router.push("/");
-      router.refresh();
+      window.location.replace(redirectTo);
+
     } catch (error) {
       console.error("Login error:", error);
-      toast.error("Something went wrong. Please try again.");
-    } finally {
+
+      toast.error(
+        error.message || "Something went wrong. Please try again."
+      );
+
+      setLoading(false);
+    }
+  };
+
+  // Google Login
+  const handleGoogleLogin = async () => {
+    if (loading) return;
+
+    try {
+      setLoading(true);
+
+      await authClient.signIn.social({
+        provider: "google",
+        callbackURL: redirectTo,
+      });
+
+    } catch (error) {
+      console.error("Google login error:", error);
+      toast.error("Google login failed");
       setLoading(false);
     }
   };
 
   return (
     <div className="min-h-screen flex items-center justify-center bg-[#080714] px-4 py-12">
+
       <div className="w-full max-w-md rounded-2xl border border-purple-500/20 bg-[#100D20] p-8 shadow-2xl shadow-purple-900/10">
 
-        {/* Logo */}
+        {/* Header */}
         <div className="mb-8 text-center">
           <Link href="/" className="text-3xl font-bold text-white">
             Art<span className="text-purple-500">Hub</span>
@@ -88,6 +163,7 @@ export default function LoginPage() {
             </label>
 
             <div className="flex items-center rounded-xl border border-gray-700 bg-[#080714] px-4 transition focus-within:border-purple-500">
+
               <FiMail className="text-gray-400" />
 
               <input
@@ -109,6 +185,7 @@ export default function LoginPage() {
             </label>
 
             <div className="flex items-center rounded-xl border border-gray-700 bg-[#080714] px-4 transition focus-within:border-purple-500">
+
               <FiLock className="text-gray-400" />
 
               <input
@@ -141,31 +218,32 @@ export default function LoginPage() {
             </Link>
           </div>
 
-          {/* Submit */}
+          {/* Login Button */}
           <button
             type="submit"
             disabled={loading}
             className="w-full rounded-xl bg-purple-600 py-3 font-semibold text-white transition hover:bg-purple-700 disabled:cursor-not-allowed disabled:opacity-60"
           >
-            {loading ? "Logging in..." : "Login"}
+            {loading ? "Verifying Session..." : "Login"}
           </button>
 
-              <button
-          type="button"
-          onClick={() => authClient.signIn.social({
-            provider: "google",
-            callbackURL: "/",
-          })}
-          className="flex w-full items-center justify-center gap-3 rounded-xl border border-gray-700 py-3 font-medium text-white transition hover:border-purple-500 hover:bg-purple-500/5"
-        >
-          <span className="text-lg font-bold">G</span>
-          Continue with Google
-        </button>
+          {/* Google Login */}
+          <button
+            type="button"
+            onClick={handleGoogleLogin}
+            disabled={loading}
+            className="flex w-full items-center justify-center gap-3 rounded-xl border border-gray-700 py-3 font-medium text-white transition hover:border-purple-500 hover:bg-purple-500/5 disabled:opacity-60"
+          >
+            <span className="text-lg font-bold">G</span>
+            Continue with Google
+          </button>
+
         </form>
 
-        {/* Register Link */}
+        {/* Register */}
         <p className="mt-7 text-center text-sm text-gray-400">
           Don't have an account?{" "}
+
           <Link
             href="/auth/register"
             className="font-semibold text-purple-400 hover:text-purple-300"
@@ -176,5 +254,17 @@ export default function LoginPage() {
 
       </div>
     </div>
+  );
+}
+
+export default function LoginPage() {
+  return (
+    <Suspense
+      fallback={
+        <div className="min-h-screen bg-[#080714]" />
+      }
+    >
+      <LoginForm />
+    </Suspense>
   );
 }

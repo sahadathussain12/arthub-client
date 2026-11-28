@@ -1,3 +1,4 @@
+export const instant = false;
 import { SalesContent } from '@/component/SalesContent';
 import React, { Suspense } from 'react';
 

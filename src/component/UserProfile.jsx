@@ -1,14 +1,17 @@
 "use client";
 
+import { authClient, useSession } from "@/lib/auth-client";
+import { GetUserSubscription } from "@/utils/user";
+
 import { useState, useEffect } from "react";
-import { useSession } from "@/lib/auth-client";
+// import { useSession } from "@/lib/auth-client";
 import { FiUser, FiMail, FiEdit3, FiLoader, FiSave } from "react-icons/fi";
 import { toast } from "react-toastify";
 import { UserSidebarContent } from "@/component/UserSidebar";
-import { GetUserSubscription, UpdateUserProfile } from "@/utils/user"; // ফাংশন ইমপোর্ট
+// import { GetUserSubscription, UpdateUserProfile, } from "@/utils/user"; // ফাংশন ইমপোর্ট
 
 export default function UserProfile() {
-  const { data: session } = useSession();
+const { data: session, refetch } = useSession();
   const userId = session?.user?.id;
 
   const [loading, setLoading] = useState(true);
@@ -45,25 +48,49 @@ export default function UserProfile() {
   }, [userId, session]);
 
   // প্রোফাইল আপডেট হ্যান্ডলার
-  const handleUpdateProfile = async (e) => {
-    e.preventDefault();
-    if (!userId) return;
+const handleUpdateProfile = async (e) => {
+  e.preventDefault();
 
-    try {
-      setUpdating(true);
-      const data = await UpdateUserProfile(userId, userData.name);
+  if (!userId) {
+    toast.error("User not authenticated");
+    return;
+  }
 
-      if (data.success) {
-        toast.success("Profile updated successfully!");
-      } else {
-        throw new Error(data.message);
-      }
-    } catch (error) {
-      toast.error(error.message || "Failed to update profile");
-    } finally {
-      setUpdating(false);
+  const updatedName = userData.name.trim();
+
+  if (!updatedName) {
+    toast.error("Name cannot be empty");
+    return;
+  }
+
+  try {
+    setUpdating(true);
+
+    const { error } = await authClient.updateUser({
+      name: updatedName,
+    });
+
+    if (error) {
+      throw new Error(error.message || "Failed to update profile");
     }
-  };
+
+    // Session refresh
+    await refetch();
+
+    // UI update
+    setUserData((prev) => ({
+      ...prev,
+      name: updatedName,
+    }));
+
+    toast.success("Profile updated successfully!");
+  } catch (error) {
+    console.error("Profile Update Error:", error);
+    toast.error(error.message || "Failed to update profile");
+  } finally {
+    setUpdating(false);
+  }
+};
 
   return (
     <div className="flex min-h-screen bg-[#080714] text-white">

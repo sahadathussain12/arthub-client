@@ -12,11 +12,34 @@ const getAuthHeaders = async () => {
     ...(token ? { Authorization: `Bearer ${token}` } : {}),
   };
 };
+
+export const GetUserRole = async () => {
+  try {
+    const headers = await getAuthHeaders(); // আপনার ফাইলে থাকা আগের ফাংশন
+    const res = await fetch(`${BaseURL}/api/user/role`, {
+      method: "GET",
+      headers: headers,
+      cache: "no-store",
+    });
+
+    const data = await res.json();
+    if (res.ok && data.success) {
+      return data.role;
+    }
+    return null;
+  } catch (error) {
+    console.error("Failed to fetch user role:", error);
+    return null;
+  }
+};
 // top artist
 export const GetTopArtistsData = async () => {
   try {
+    const authHeaders = await getAuthHeaders();
+
     const res = await fetch(`${BaseURL}/api/top-artists`, {
-      cache: "no-store", // সবসময় লেটেস্ট সেলস কাউন্ট দেখানোর জন্য
+      cache: "no-store",
+      headers: authHeaders,
     });
     const data = await res.json();
 
@@ -121,7 +144,7 @@ export const GetMyArtworks = async (artistId) => {
       `${BaseURL}/api/artworks?artistId=${encodeURIComponent(artistId)}`,
       {
         headers: authHeaders,
-      }
+      },
     );
 
     const result = await res.json();
@@ -147,12 +170,11 @@ export const GetSingleArtwork = async (id) => {
       headers: authHeaders,
     });
 
-    
     if (!res.ok) {
       throw new Error(result.message || "Failed to fetch artwork");
     }
     const result = await res.json();
-    
+
     return result;
   } catch (error) {
     console.error("GetSingleArtwork Error:", error);
@@ -191,20 +213,30 @@ export const UpdateArtwork = async (id, artworkData) => {
   }
 };
 
+
+
+
 export const DeleteArtwork = async (id) => {
   try {
-   if (!id) {
+    if (!id) {
       throw new Error("Artwork ID is missing!");
     }
 
-   
-     const res = await fetch(`${BaseURL}/api/artworks/${id}`, {
+    const authHeaders = await getAuthHeaders();
+
+    const res = await fetch(`${BaseURL}/api/artworks/${id}`, {
       method: "DELETE",
       headers: {
+        ...authHeaders,
         "Content-Type": "application/json",
       },
-      credentials: "include", // 👈 কুকি এবং সেশনের জন্য এটিই যথেষ্ট
     });
+
+    const contentType = res.headers.get("content-type");
+
+    if (!contentType?.includes("application/json")) {
+      throw new Error("Server error: Invalid response from server.");
+    }
 
     const result = await res.json();
 
@@ -213,6 +245,7 @@ export const DeleteArtwork = async (id) => {
     }
 
     return result;
+
   } catch (error) {
     console.error("DeleteArtwork Error:", error);
     throw error;

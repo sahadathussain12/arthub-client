@@ -1,4 +1,4 @@
-export const instant = false;
+
 
 import BoughtArtworksPage from '@/component/BoughtArtworksPage';
 import React, { Suspense } from 'react';

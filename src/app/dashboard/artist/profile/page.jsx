@@ -1,3 +1,4 @@
+export const instant = false;
 import { ProfileContent } from '@/component/ProfileContent';
 import React, { Suspense } from 'react';
 

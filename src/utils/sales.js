@@ -1,4 +1,4 @@
-const BaseURL = process.env.NEXT_PUBLIC_API_URL || "http://localhost:5000";
+const BaseURL = process.env.NEXT_PUBLIC_API_URL 
 
 export const GetSalesHistory = async (artistId) => {
   try {
