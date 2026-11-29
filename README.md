@@ -10,9 +10,11 @@ ArtHub connects digital artists with art collectors through an interactive marke
 
 ---
 
-## 🔐 Demo Credentials
+
 
 ### Admin Account
+
+
 - **Email:** `admin@arthub.com`
 - **Password:** `Admin@123`
 
