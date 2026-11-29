@@ -10,6 +10,23 @@ ArtHub connects digital artists with art collectors through an interactive marke
 
 ---
 
+### 🌐 Live Links & Repository
+
+* **Client (Frontend):** [https://arthub-client-nu.vercel.app/](https://arthub-client-nu.vercel.app/)
+* **Server (Backend API):** [https://arthub-server-ashen.vercel.app](https://arthub-server-ashen.vercel.app)
+* **GitHub Repository:** [https://github.com/sahadathussain12/arthub-client](https://github.com/sahadathussain12/arthub-client)
+
+---
+
+### 🚀 Key Features
+
+* **Artwork Marketplace:** Browse, search, and filter artworks by categories (Digital, Painting, Photography, Sculpture).
+* **Creator Dashboard:** Artists can manage their portfolio, upload new artworks, and track sales performance.
+* **Secure Authentication:** Integrated with Better Auth using JWKS for secure user sessions.
+* **Stripe Payments & Subscriptions:** Seamless checkout for buying individual artworks or subscribing to Pro/Premium tiers.
+* **Admin Dashboard:** Comprehensive metrics for total users, artists, revenue charts, and transaction monitoring.
+
+---
 
 
 ### Admin Account
