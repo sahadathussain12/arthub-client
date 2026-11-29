@@ -1,4 +1,3 @@
-
 "use client";
 
 import { useState, useEffect } from "react";
@@ -30,6 +29,16 @@ export default function ArtworkDetailsClient({ id }) {
   const [loading, setLoading] = useState(true);
   const [userRole, setUserRole] = useState("user");
   const [processingPayment, setProcessingPayment] = useState(false);
+
+  // Role check: artist and admin cannot buy
+  const normalizedRole = (
+    userRole ||
+    session?.user?.role ||
+    "user"
+  ).toLowerCase();
+  const isArtist = normalizedRole === "artist";
+  const isAdmin = normalizedRole === "admin";
+  const canBuy = !isArtist && !isAdmin;
 
   // Authentication check
   useEffect(() => {
@@ -87,7 +96,7 @@ export default function ArtworkDetailsClient({ id }) {
 
   // Payment Handler
   const onPaymentClick = async () => {
-    if (!artwork || !session || processingPayment) return;
+    if (!artwork || !session || processingPayment || !canBuy) return;
 
     try {
       setProcessingPayment(true);
@@ -131,8 +140,6 @@ export default function ArtworkDetailsClient({ id }) {
       </div>
     );
   }
-
-  const isArtist = userRole?.toLowerCase() === "artist";
 
   return (
     <div className="min-h-screen bg-[#080714] text-white py-8 px-4 sm:px-6 lg:px-8 relative">
@@ -224,8 +231,15 @@ export default function ArtworkDetailsClient({ id }) {
               <div className="space-y-3 pt-2 border-t border-purple-500/20">
                 <button
                   onClick={onPaymentClick}
-                  disabled={processingPayment}
-                  className="w-full py-3.5 rounded-xl bg-gradient-to-r from-purple-600 to-violet-600 hover:from-purple-500 hover:to-violet-500 text-white font-bold text-sm shadow-lg shadow-purple-600/30 transition disabled:opacity-50 flex items-center justify-center gap-2 cursor-pointer"
+                  disabled={processingPayment || !canBuy}
+                  title={
+                    !canBuy
+                      ? isAdmin
+                        ? "Admins cannot purchase artworks"
+                        : "Artists cannot purchase artworks"
+                      : undefined
+                  }
+                  className="w-full py-3.5 rounded-xl bg-gradient-to-r from-purple-600 to-violet-600 hover:from-purple-500 hover:to-violet-500 text-white font-bold text-sm shadow-lg shadow-purple-600/30 transition disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-2 cursor-pointer"
                 >
                   {processingPayment ? (
                     <>
