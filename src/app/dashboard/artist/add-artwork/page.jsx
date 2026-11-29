@@ -1,5 +1,5 @@
 export const instant = false;
-import AddArtworkPage from '@/component/AddArtwork';
+import AddArtworkPage from '@/component/Add-Artwork';
 import { ProfileContent } from '@/component/ProfileContent';
 import React, { Suspense } from 'react';
 

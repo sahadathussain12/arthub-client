@@ -1,14 +1,9 @@
-
 "use client";
 
 import { getClientToken } from "@/utils/client-token";
-import { useEffect, useState, Suspense } from "react";
+import { useEffect, useRef, useState, Suspense } from "react";
 import { useSearchParams } from "next/navigation";
-import {
-  FiCheckCircle,
-  FiLoader,
-  FiAlertCircle,
-} from "react-icons/fi";
+import { FiCheckCircle, FiLoader, FiAlertCircle } from "react-icons/fi";
 import Link from "next/link";
 
 function PaymentSuccessContent() {
@@ -16,49 +11,58 @@ function PaymentSuccessContent() {
   const sessionId = searchParams.get("session_id");
 
   const [status, setStatus] = useState("verifying");
+  const [errorMessage, setErrorMessage] = useState("");
+  const [result, setResult] = useState(null);
+
+  const verifiedSessionRef = useRef(null);
 
   useEffect(() => {
     if (!sessionId) {
       setStatus("error");
+      setErrorMessage("Stripe session ID not found.");
       return;
     }
+
+    // একই session দুইবার verify হওয়া আটকায় (React Strict Mode)
+    if (verifiedSessionRef.current === sessionId) return;
+    verifiedSessionRef.current = sessionId;
 
     const verifyPayment = async () => {
       try {
         const API_URL = process.env.NEXT_PUBLIC_API_URL;
 
-        // Get authentication token
+        if (!API_URL) {
+          throw new Error("API URL is not configured.");
+        }
+
         const token = await getClientToken();
 
         if (!token) {
-          throw new Error("Authentication token not found!");
+          throw new Error("Please login again. Authentication token not found.");
         }
 
-        // Verify payment with backend
-        const res = await fetch(
-          `${API_URL}/api/verify-payment`,
-          {
-            method: "POST",
-            headers: {
-              "Content-Type": "application/json",
-              Authorization: `Bearer ${token}`,
-            },
-            body: JSON.stringify({ sessionId }),
-          }
-        );
+        const res = await fetch(`${API_URL}/api/verify-payment`, {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            Authorization: `Bearer ${token}`,
+          },
+          body: JSON.stringify({ sessionId }),
+          cache: "no-store",
+        });
 
         const data = await res.json();
 
         if (!res.ok || !data.success) {
-          throw new Error(
-            data.message || "Payment verification failed"
-          );
+          throw new Error(data.message || "Payment verification failed.");
         }
 
+        setResult(data);
         setStatus("success");
-
       } catch (error) {
         console.error("Payment Verification Error:", error);
+        verifiedSessionRef.current = null; // error হলে আবার চেষ্টার সুযোগ
+        setErrorMessage(error.message);
         setStatus("error");
       }
     };
@@ -68,76 +72,83 @@ function PaymentSuccessContent() {
 
   if (status === "verifying") {
     return (
-      <div className="min-h-screen bg-[#080714] text-white flex flex-col items-center justify-center space-y-4">
+      <main className="min-h-screen bg-[#080714] text-white flex flex-col items-center justify-center gap-4 px-4">
         <FiLoader className="animate-spin text-5xl text-purple-500" />
-        <p className="text-gray-300">
-          Verifying your payment...
+        <h2 className="text-xl font-semibold">Verifying Your Payment...</h2>
+        <p className="text-gray-400 text-sm">
+          Please wait. Do not close this page.
         </p>
-      </div>
+      </main>
     );
   }
 
   if (status === "error") {
     return (
-      <div className="min-h-screen bg-[#080714] text-white flex flex-col items-center justify-center space-y-4 text-center px-4">
+      <main className="min-h-screen bg-[#080714] text-white flex flex-col items-center justify-center gap-5 text-center px-4">
         <FiAlertCircle className="text-6xl text-red-500" />
 
-        <h1 className="text-2xl font-bold">
-          Payment Verification Failed
-        </h1>
+        <h1 className="text-2xl font-bold">Payment Verification Failed</h1>
 
-        <p className="text-gray-400 text-sm">
-          Something went wrong verifying your payment.
-        </p>
+        <p className="text-gray-400 text-sm max-w-md">{errorMessage}</p>
 
-        <Link
-          href="/artworks"
-          className="px-6 py-2.5 rounded-xl bg-purple-600 text-sm font-semibold"
-        >
-          Back to Artworks
-        </Link>
-      </div>
+        <div className="flex flex-wrap justify-center gap-4">
+          <Link
+            href="/"
+            className="px-6 py-3 rounded-xl bg-purple-600 font-semibold"
+          >
+            Go to Home
+          </Link>
+          <Link
+            href="/subscription"
+            className="px-6 py-3 rounded-xl bg-[#100D20] border border-purple-500/30 font-semibold"
+          >
+            Back to Subscription
+          </Link>
+        </div>
+      </main>
     );
   }
 
-  return (
-    <div className="min-h-screen bg-[#080714] text-white flex flex-col items-center justify-center space-y-5 text-center px-4">
-      <FiCheckCircle className="text-6xl text-emerald-400" />
+  const isSubscription = result?.type === "subscription";
 
-      <h1 className="text-3xl font-extrabold">
-        Payment Successful!
-      </h1>
+  return (
+    <main className="min-h-screen bg-[#080714] text-white flex flex-col items-center justify-center gap-5 text-center px-4">
+      <FiCheckCircle className="text-7xl text-emerald-400" />
+
+      <h1 className="text-3xl font-extrabold">Payment Successful!</h1>
 
       <p className="text-gray-400 text-sm max-w-md">
-        Thank you for your purchase. Your artwork order has been confirmed.
+        {isSubscription
+          ? `Your ${result?.tier} subscription has been activated.`
+          : "Your artwork purchase has been confirmed."}
       </p>
 
-      <div className="flex gap-4 pt-2">
+      <div className="flex flex-wrap justify-center gap-4 pt-3">
         <Link
           href="/"
-          className="px-6 py-3 rounded-xl bg-purple-600 hover:bg-purple-700 text-sm font-semibold transition"
+          className="px-6 py-3 rounded-xl bg-purple-600 font-semibold"
         >
           Go to Home
         </Link>
 
         <Link
-          href="/artworks"
-          className="px-6 py-3 rounded-xl bg-[#100D20] border border-purple-500/30 text-sm font-semibold transition"
+          href="/dashboard/user"
+          className="px-6 py-3 rounded-xl bg-[#100D20] border border-purple-500/30 font-semibold"
         >
-          Explore More
+          Go to Dashboard
         </Link>
       </div>
-    </div>
+    </main>
   );
 }
 
-export default function PaymentSuccessPage() {
+export default function PaymentSuccessClient() {
   return (
     <Suspense
       fallback={
-        <div className="min-h-screen bg-[#080714] flex items-center justify-center">
+        <main className="min-h-screen bg-[#080714] flex items-center justify-center">
           <FiLoader className="animate-spin text-5xl text-purple-500" />
-        </div>
+        </main>
       }
     >
       <PaymentSuccessContent />

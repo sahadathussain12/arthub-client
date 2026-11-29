@@ -1,3 +1,5 @@
+import { getClientToken } from "./client-token";
+
 const BaseURL = process.env.NEXT_PUBLIC_API_URL || "http://localhost:5000";
 
 // কোনো আর্টওয়ার্কের সব রিভিউ আনা
@@ -16,14 +18,35 @@ export const GetArtworkReviews = async (artworkId) => {
 
 export const AddArtworkReview = async (artworkId, reviewData) => {
   try {
-    const res = await fetch(`${BaseURL}/api/artworks/${artworkId}/reviews`, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(reviewData),
-    });
+    const token = await getClientToken();
+
+    if (!token) {
+      return {
+        success: false,
+        message: "Authentication token not found!",
+      };
+    }
+
+    const res = await fetch(
+      `${BaseURL}/api/artworks/${artworkId}/reviews`,
+      {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${token}`,
+        },
+        body: JSON.stringify(reviewData),
+      }
+    );
+
     return await res.json();
+
   } catch (error) {
     console.error("Error adding review:", error);
-    return { success: false, message: "Network error" };
+
+    return {
+      success: false,
+      message: "Network error",
+    };
   }
 };
