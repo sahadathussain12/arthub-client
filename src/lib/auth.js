@@ -1,43 +1,38 @@
 import { betterAuth } from "better-auth";
-import { MongoClient } from "mongodb";
 import { mongodbAdapter } from "@better-auth/mongo-adapter";
 import { jwt } from "better-auth/plugins";
-
-const client = new MongoClient(process.env.MONGO_URI);
-const db = client.db('arthub');
+import { db, client } from "./mongodb";
 
 export const auth = betterAuth({
-    emailAndPassword: { 
-    enabled: true, 
-  }, 
+  baseURL: process.env.BETTER_AUTH_URL,
+  emailAndPassword: {
+    enabled: true,
+  },
   database: mongodbAdapter(db, {
     client,
   }),
-    socialProviders: {
-        google: { 
-            clientId: process.env. CLIENT_ID ,
-            clientSecret: process.env.CLIENT_SECRET ,
-        }, 
+  socialProviders: {
+    google: {
+      clientId: process.env.CLIENT_ID,
+      clientSecret: process.env.CLIENT_SECRET,
     },
-    user: {
+  },
+  user: {
     additionalFields: {
       role: {
         type: "string",
         required: false,
-        defaultValue: "user", // ডিফল্ট হিসেবে ইউজার থাকবে
-        input: true, // ক্লায়েন্ট সাইড থেকে রোল পাঠানোর অনুমতি দেওয়ার জন্য এটি জরুরি
+        defaultValue: "user",
+        input: true,
       },
     },
   },
-  session:{
-    cookieCache:{
-      enabled:true,
-      strategy:"jwt",
-      maxAge:7 * 24 * 60 * 60
-    }
+  session: {
+    cookieCache: {
+      enabled: true,
+      strategy: "jwt",
+      maxAge: 7 * 24 * 60 * 60,
+    },
   },
-  plugins:[
-    jwt()
-  ]
- 
+  plugins: [jwt()],
 });
