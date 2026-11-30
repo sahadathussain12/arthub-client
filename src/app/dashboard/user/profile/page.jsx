@@ -9,7 +9,7 @@ const page = () => {
     return (
          <Suspense fallback={<div className="min-h-screen bg-[#080714]" />}>
             <UserProfile/>
-            {/* <ProfileContent/> */}
+        
            </Suspense>
     );
 };
