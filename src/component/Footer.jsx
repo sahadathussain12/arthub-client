@@ -22,7 +22,7 @@ export default function Footer() {
     <footer className="w-full border-t border-white/10 bg-[#080714] text-white">
       <div className="mx-auto max-w-[1440px] px-5 py-16 sm:px-8 lg:px-12">
         <div className="grid grid-cols-1 gap-10 md:grid-cols-2 lg:grid-cols-4 lg:gap-12">
-          
+
           {/* Brand Info */}
           <div className="space-y-4">
             <Link href="/" className="group flex items-center gap-3">
@@ -62,15 +62,6 @@ export default function Footer() {
           <div>
             <h3 className="text-sm font-semibold uppercase tracking-wider text-purple-400 mb-5">Quick Links</h3>
             <ul className="space-y-3 text-sm">
-              <li>
-                <Link href="/about" className="text-gray-400 transition hover:text-purple-400">About Us</Link>
-              </li>
-              <li>
-                <Link href="/contact" className="text-gray-400 transition hover:text-purple-400">Contact</Link>
-              </li>
-              <li>
-                <Link href="/privacy-policy" className="text-gray-400 transition hover:text-purple-400">Privacy Policy</Link>
-              </li>
               <li>
                 <Link href="/artworks" className="text-gray-400 transition hover:text-purple-400">Explore Artworks</Link>
               </li>
